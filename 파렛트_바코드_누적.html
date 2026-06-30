@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>파렛트 바코드 누적</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+@font-face{font-family:'Pretendard';font-weight:400;src:url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Regular.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Pretendard';font-weight:600;src:url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-SemiBold.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Pretendard';font-weight:700;src:url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Bold.woff2') format('woff2');font-display:swap}
+:root{--navy:#1f3a5f;--navy2:#2e5c8a;--line:#e3e8ef;--ink:#1a2231;--mut:#6b7686;--ok:#1f7a4d;--warn:#b54708;--bg:#ffffff;--soft:#f6f8fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:18px;font-weight:700;margin:6px 2px 2px;letter-spacing:-.2px}
+.sub{color:var(--mut);font-size:12.5px;margin:0 2px 12px}
+.card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label{font-weight:600;font-size:13px;color:var(--navy)}
+input,select,button,textarea{font-family:inherit;font-size:15px}
+input[type=text],input[type=number],select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--navy2)}
+.btn{border:1.5px solid var(--navy);background:var(--navy);color:#fff;border-radius:10px;padding:11px 14px;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:var(--navy)}
+.btn.ghost{background:#fff;color:var(--mut);border-color:var(--line)}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:9px}
+.palrow{display:flex;gap:8px;align-items:flex-end}
+.palrow .big{flex:1}
+.bignum{font-size:30px;font-weight:700;color:var(--navy);text-align:center;border:2px solid var(--navy2);border-radius:12px;padding:6px 4px;width:100%}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;color:var(--navy)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#scan{font-size:17px;font-weight:600;text-align:center}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.18s;z-index:50;max-width:92%}
+.toast.show{opacity:1}
+.toast.warn{background:var(--warn)}
+.toast.err{background:#b42318}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--navy2);color:#fff;font-weight:600;font-size:12px;position:sticky;top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tot{background:#eef4fb;font-weight:700}
+.loc{font-size:12.5px;color:#243}
+.tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:11px;color:var(--mut);margin-left:4px}
+.feed{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.feed table{font-size:12.5px}
+.tabbar{display:flex;gap:6px;margin:4px 0 10px}
+.tabbar .chip{flex:1;text-align:center}
+.muted{color:var(--mut)}
+.kbd{font-family:ui-monospace,Menlo,monospace;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;z-index:40}
+.bar .btn{flex:1}
+dialog{border:none;border-radius:16px;padding:0;max-width:92vw;width:420px;box-shadow:0 20px 60px rgba(20,30,50,.3)}
+dialog .inn{padding:18px}
+dialog h3{margin:0 0 4px;font-size:16px;color:var(--navy)}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:11px;margin-top:8px;font-weight:600;cursor:pointer}
+video{width:100%;border-radius:12px;background:#000}
+.scanbox{position:relative}
+.scanline{position:absolute;left:8%;right:8%;height:2px;background:#ff5a5a;top:50%;box-shadow:0 0 8px #ff5a5a}
+.small{font-size:12px}
+.split{display:flex;gap:8px}.split>*{flex:1}
+.del{color:#b42318;border:none;background:none;font-weight:700;cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>파렛트 바코드 누적</h1>
+  <p class="sub">파렛트 번호 정하고 → 그 위 바코드 다 찍기 → 자동 누적 → 표/엑셀. 풀박스 1스캔 = 1박스(=박스당 수량).</p>
+
+  <div class="card">
+    <label>현재 파렛트</label>
+    <div class="palrow" style="margin-top:6px">
+      <div class="big"><input id="palInput" class="bignum" type="text" inputmode="numeric" value="1" autocomplete="off"></div>
+      <button class="btn sec" id="palApply">적용</button>
+    </div>
+    <div class="quick" id="palQuick"></div>
+    <div class="hint">자주 쓰는 번호는 위 칩으로 빠르게. (대기·번호 자유 입력 가능)</div>
+  </div>
+
+  <div class="card">
+    <label>스캔 / 입력 <span class="tag" id="modeTag">텍스트</span></label>
+    <div style="margin-top:6px"><input id="scan" type="text" placeholder="여기 포커스 → 스캐너건/키보드로 바코드, Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sec sm" id="camBtn">📷 카메라 스캔</button>
+      <button class="btn sec sm" id="photoBtn">🖼️ 사진 촬영 인식</button>
+      <input id="photoIn" type="file" accept="image/*" capture="environment" style="display:none">
+      <button class="btn ghost sm" id="addLooseBtn">＋ 낱개</button>
+      <button class="btn ghost sm" id="dingBtn">🔊</button>
+    </div>
+    <div id="camWrap" class="scanbox" style="display:none;margin-top:10px">
+      <video id="cam" playsinline muted></video><div class="scanline"></div>
+      <button class="btn ghost sm" id="camStop" style="margin-top:8px;width:100%">카메라 끄기</button>
+    </div>
+    <div class="hint">바코드가 메이커 번호로 읽혀도 마스터(167품목)에서 <b>품명 자동 매칭</b>. 처음 보는 코드는 한 번만 연결해주면 다음부터 자동 기억.</div>
+  </div>
+
+  <div class="tabbar">
+    <div class="chip on" data-tab="part">품목별 결과</div>
+    <div class="chip" data-tab="pallet">파렛트별</div>
+    <div class="chip" data-tab="feed">스캔기록</div>
+  </div>
+
+  <div id="tab-part" class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <b>품목별 누적</b>
+      <span class="muted small" id="partCount"></span>
+    </div>
+    <div style="overflow:auto">
+      <table id="partTbl"><thead><tr><th>품명</th><th>박스당</th><th>총 수량</th><th>파렛트별 위치 / 수량</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div id="tab-pallet" class="card" style="display:none">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>파렛트별 내역</b></div>
+    <div id="palletView"></div>
+  </div>
+
+  <div id="tab-feed" class="card" style="display:none">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>스캔 기록</b><button class="btn ghost sm" id="clearFeed">기록만 지우기</button></div>
+    <div class="feed"><table id="feedTbl"><thead><tr><th>시각</th><th>파렛트</th><th>품명</th><th>±</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<div class="bar">
+  <button class="btn sec" id="copyBtn">표 복사(Excel)</button>
+  <button class="btn sec" id="csvBtn">CSV</button>
+  <button class="btn sec" id="xlsxBtn">엑셀(.xlsx)</button>
+  <button class="btn ghost" id="resetBtn">전체 초기화</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="pick"><div class="inn"><h3 id="pickTitle">품목 선택</h3><div id="pickBody"></div><button class="btn ghost" style="width:100%;margin-top:10px" id="pickCancel">취소</button></div></dialog>
+<dialog id="newItem"><div class="inn"><h3>처음 보는 바코드</h3>
+  <p class="small muted" id="niRaw" style="margin:2px 0 10px;word-break:break-all"></p>
+  <label>품명</label><input id="niName" type="text" list="masterList" placeholder="예: MG631535-2" style="margin:6px 0 10px">
+  <datalist id="masterList"></datalist>
+  <label>박스당 수량</label><input id="niPer" type="number" inputmode="numeric" placeholder="예: 20000" style="margin:6px 0 12px">
+  <div class="split"><button class="btn" id="niSave">연결+1박스</button><button class="btn ghost" id="niCancel">취소</button></div>
+  <p class="small muted" style="margin-top:8px">연결하면 이 바코드는 다음부터 자동 인식돼.</p>
+</div></dialog>
+<dialog id="loose"><div class="inn"><h3>낱개 추가</h3>
+  <label>품명</label><input id="loName" type="text" list="masterList" placeholder="품명" style="margin:6px 0 10px">
+  <label>낱개 수량 (현재 파렛트 <b id="loPal"></b>)</label><input id="loQty" type="number" inputmode="numeric" placeholder="예: 3000" style="margin:6px 0 12px">
+  <div class="split"><button class="btn" id="loSave">추가</button><button class="btn ghost" id="loCancel">취소</button></div>
+</div></dialog>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const MASTER=[["MG610222T", 16000, "610222T", "F5"], ["MG610222T-2", 16000, "610222T-2", "F5"], ["MG610224ST-2", 8000, "610224ST-2", "F5"], ["MG610224ST-5", 8000, "610224ST-5", "F5"], ["MG610224T", 8000, "610224T", "F5"], ["MG610226T-003", 5000, "610226T-003", "F5"], ["MG610234T-009", 2000, "610234T-009", "F5"], ["MG610455T-002", 3500, "610455T-002", "F5"], ["MG611163T", 7000, "611163T", "F1/2/F5"], ["MG611163T-1", 7000, "611163T-1", "F1/2"], ["MG611166T", 4000, "611166T", "F5"], ["MG611169T", 3500, "611169T", "F5"], ["MG611191P", 1500, "611191P", "F5"], ["MG611933", 8000, "611933", "F1/2"], ["MG611933-5", 8000, "611933-5", "F1/2"], ["MG612006T", 2500, "612006T", "F1/2"], ["MG613212T-003", 3000, "613212T-003", "F5"], ["MG614538", 16000, "614538", "F5"], ["MG615042", 4000, "615042", "F1/2"], ["MG615564L-1", 1500, "615564L-1", "F1/2"], ["MG615564L-5", 1500, "615564L-5", "F1/2"], ["MG615569T-002", 3500, "615569T-002", "F5"], ["MG615570T-202", 4000, "615570T-202", "F5"], ["MG615572T-502", 2500, "615572T-502", "F5"], ["MG615610", 2000, "615610", "F5"], ["MG615610-1", 2000, "615610-1", "F5"], ["MG615610-2", 2000, "615610-2", "F5"], ["MG615610-5", 2000, "615610-5", "F5"], ["MG615632-003", 20000, "615632-003", "F5"], ["MG615632-005", 20000, "615632-005", "F5"], ["MG615632-006", 16000, "615632-006", "F5"], ["MG615632-007", 16000, "615632-007", "F5"], ["MG615632-009", 16000, "615632-009", "F5"], ["MG615632-013", 8000, "615632-013", "F5"], ["MG615632-505", 20000, "615632-505", "F5"], ["MG615640-402", 2000, "615640-402", "F5"], ["MG615653-001", 15000, "615653-001", "F5"], ["MG615653-002", 10000, "615653-002", "F5"], ["MG615664-003", 8000, "615664-003", "F5"], ["MG615674-024", 7000, "615674-024", "F5"], ["MG615674-028", 7000, "615674-028", "F5"], ["MG615681-003", 4000, "615681-003", "F1/2"], ["MG615691-002", 3000, "615691-002", "F5"], ["MG615692-003", 2500, "615692-003", "F5"], ["MG615728-002", 4200, "615728-002", "F5"], ["MG615729-002", 2400, "615729-002", "F5"], ["MG620223T", 12000, "620223T", "F5"], ["MG620223T-2", 12000, "620223T-2", "F5"], ["MG620426T", 7000, "620426T", "F5"], ["MG620427", 4000, "620427", "F1/2"], ["MG620427T-003", 4000, "620427T-003", "F5"], ["MG620431T-009", 2000, "620431T-009", "F5"], ["MG621164T", 5000, "621164T", "F1/2/F5"], ["MG621164T-5", 5000, "621164T-5", "F1/2"], ["MG621167T", 4000, "621167T", "F5"], ["MG621170T", 3000, "621170T", "F5"], ["MG621934-5", 6000, "621934-5", "F1/2"], ["MG624161", 3000, "624161", "F5"], ["MG624209", 3000, "624209", "F5"], ["MG624540", 6000, "624540", "F5"], ["MG625029T", 2000, "625029T", "F5"], ["MG625040", 2500, "625040", "F1/2"], ["MG625251T-012", 1750, "625251T-012", "F5"], ["MG625308T", 3000, "625308T", "F1/2"], ["MG625434L", 1500, "625434L", "F1/2"], ["MG625442", 1500, "625442", "F5"], ["MG625503-024", 4000, "625503-024", "F5"], ["MG630588", 20000, "630588", "F1/2"], ["MG630591R", 10000, "630591R", "F1/2/F5"], ["MG630591R-2", 10000, "630591R-2", "F1/2"], ["MG630591T", 10000, "630591T", "F5"], ["MG631165-2", 20000, "631165-2", "F1/2"], ["MG631168-2", 15000, "631168-2", "F5"], ["MG631535-2", 20000, "631535-2", "F5"], ["MG633976", 10000, "633976", "F1/2"], ["MG633976K", 10000, "633976K", "F5"], ["MG634107T", 4000, "634107T", "F5"], ["MG634108T", 3500, "634108T", "F5"], ["MG634151T-001", 17000, "634151T-001", "F5"], ["MG634165-2", 20000, "634165-2", "F5"], ["MG634487-2", 20000, "634487-2", "F5"], ["MG634526", 20000, "634526", "F1/2"], ["MG634527", 6000, "634527", "F1/2"], ["MG634528T", 5000, "634528T", "F5"], ["MG634531T-002", 8000, "634531T-002", "F1/2"], ["MG634533", 9000, "634533", "F1/2"], ["MG634707T-003", 4000, "634707T-003", "F5"], ["MG634708-1", 20000, "634708-1", "F5"], ["MG634833S", 7000, "634833S", "F1/2"], ["MG634870T-002", 8000, "634870T-002", "F5"], ["MG634870T-202", 8000, "634870T-202", "F5"], ["MG634873-202", 3500, "634873-202", "F5"], ["MG634873K", 3500, "634873K", "F5"], ["MG635043-1", 15000, "635043-1", "F1/2"], ["MG635072-1", 20000, "635072-1", "F5"], ["MG635148T", 6000, "635148T", "F5"], ["MG635318-1", 10000, "635318-1", "F1/2"], ["MG635465", 5000, "635465", "F5"], ["MG635571", 800, "635571", "F1/2"], ["MG635636-3", 20000, "635636-3", "F5"], ["MG635689T-002", 6000, "635689T-002", "F5"], ["MG635689T-202", 6000, "635689T-202", "F5"], ["MG635826-205", 40000, "635826-205", "F5"], ["MG635939-212", 25000, "635939-212", "F5"], ["MG635939-213", 25000, "635939-213", "F5"], ["MG635939-214", 25000, "635939-214", "F5"], ["MG646323-503", 1500, "646323-503", "F1/2"], ["MG655771", 2000, "655771", "F5"], ["MG685431", 20000, "685431", "F5"], ["MG685432", 20000, "685432", "F5"], ["ST710094-3", 22000, "710094-3", "F1/2"], ["ST710095-3", 22000, "710095-3", "F1/2"], ["ST710197-2", 16000, "710197-2", "F1/2"], ["ST710319-3", 16000, "710319-3", "F1/2"], ["ST710350-3", 24000, "710350-3", "F1/2"], ["ST710388-3", 40000, "710388-3", "F1/2"], ["ST710489-3", 22000, "710489-3", "F5"], ["ST710702-2", 9000, "710702-2", "F5"], ["ST710945-3", 22000, "710945-3", "F5"], ["ST710946-3", 30000, "710946-3", "F5"], ["ST710947-3", 22000, "710947-3", "F5"], ["ST730190-2", 10500, "730190-2", "F1/2"], ["ST730191-5", 14000, "730191-5", "F5"], ["ST730268-3", 16000, "730268-3", "F1/2"], ["ST730292-3", 24000, "730292-3", "F1/2"], ["ST730460-3", 36000, "730460-3", "F5"], ["ST730461-3", 18000, "730461-3", "F5"], ["ST730567-3", 28000, "730567-3", "F1/2/F5"], ["ST730567-6", 24000, "730567-6", "F5"], ["ST730568-3", 24000, "730568-3", "F1/2/F5"], ["ST730569-3", 14000, "730569-3", "F1/2"], ["ST730570-3", 14000, "730570-3", "F1/2/F5"], ["ST730571-3", 14000, "730571-3", "F5"], ["ST730619-3", 14000, "730619-3", "F1/2"], ["ST730620-3", 14000, "730620-3", "F1/2"], ["ST730621-3", 12000, "730621-3", "F1/2"], ["ST730649-3", 6000, "730649-3", "F1/2/F5"], ["ST730649-3S", 15000, "730649-3S", "F5"], ["ST730678-3", 28000, "730678-3", "F1/2/F5"], ["ST730679-3", 24000, "730679-3", "F1/2"], ["ST730680-3", 16000, "730680-3", "F1/2"], ["ST730694-3", 24000, "730694-3", "F1/2/F5"], ["ST730695-3", 24000, "730695-3", "F5"], ["ST730697-3", 15000, "730697-3", "F1/2"], ["ST731081-3", 30000, "731081-3", "F5"], ["ST731177-3", 40000, "731177-3", "F5"], ["ST731228-3", 18000, "731228-3", "F5"], ["ST731261-3S", 20000, "731261-3S", "F1/2/F5"], ["ST731262-3", 12000, "731262-3", "F1/2"], ["ST731307-3", 28000, "731307-3", "F5"], ["ST731394-3M", 14000, "731394-3M", "F5"], ["ST731394-3S", 16000, "731394-3S", "F5"], ["ST731454-3SS", 64000, "731454-3SS", "F5"], ["ST731506-3M", 24000, "731506-3M", "F5"], ["ST731509-3S", 80000, "731509-3S", "F5"], ["ST740050-3", 12000, "740050-3", "F5"], ["ST740463-3", 36000, "740463-3", "F5"], ["ST740464-3", 36000, "740464-3", "F1/2/F5"], ["ST740465-3", 18000, "740465-3", "F5"], ["ST740690-3", 20000, "740690-3", "F1/2"], ["ST741084-3", 30000, "741084-3", "F5"], ["ST741248-3", 12500, "741248-3", "F1/2"], ["ST741266-3", 22800, "741266-3", "F5"], ["ST741435-3L", 15000, "741435-3L", "F1/2"], ["ST741436-3L", 15000, "741436-3L", "F1/2"], ["ST760149-2", 32000, "760149-2", "F5"], ["ST760320-2", 32000, "760320-2", "F1/2"]];
+const M_BY_CORE={}; MASTER.forEach(([n,p,c,f])=>{(M_BY_CORE[c]=M_BY_CORE[c]||[]).push({name:n,per:p,fac:f})});
+const M_PER={}; MASTER.forEach(([n,p])=>M_PER[n]=p);
+// state
+let S=load()||{pal:'1', items:{}, learned:{}, feed:[]};
+function save(){try{localStorage.setItem('palletAccu',JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('palletAccu'))}catch(e){return null}}
+
+// ---- matching ----
+function normalize(t){return String(t).toUpperCase().replace(/[\s]/g,'')}
+function matchPart(raw){
+  const t=normalize(raw);
+  if(S.learned[t]) return [{name:S.learned[t], per:M_PER[S.learned[t]]??null}];
+  // collect master cores that appear in t; pick longest (most specific)
+  let cands=[];
+  for(const [n,p,c,f] of MASTER){ if(c && t.indexOf(c)>=0) cands.push({name:n,per:p,core:c,fac:f}); }
+  if(cands.length===0) return [];
+  const maxlen=Math.max(...cands.map(x=>x.core.length));
+  cands=cands.filter(x=>x.core.length===maxlen);
+  return cands;
+}
+
+// ---- core actions ----
+function key(pal,name){return pal+'\u0001'+name}
+function addBox(pal,name,per,n=1){
+  const k=key(pal,name); const it=S.items[k]||{pal,name,per:(per??M_PER[name]??0),boxes:0,loose:0};
+  if(per!=null) it.per=per; it.boxes+=n; S.items[k]=it; save();
+}
+function addLoose(pal,name,qty){
+  const k=key(pal,name); const it=S.items[k]||{pal,name,per:(M_PER[name]??0),boxes:0,loose:0};
+  it.loose+=qty; S.items[k]=it; save();
+}
+function logFeed(pal,name,delta){ S.feed.unshift({t:new Date().toLocaleTimeString('ko-KR',{hour12:false}),pal,name,d:delta}); if(S.feed.length>300)S.feed.pop(); save(); }
+
+function onScan(raw){
+  raw=String(raw||'').trim(); if(!raw) return;
+  const cands=matchPart(raw);
+  if(cands.length===1){ commit(cands[0].name, cands[0].per, raw); }
+  else if(cands.length>1){ pickDialog(cands, raw); }
+  else { newItemDialog(raw); }
+}
+function commit(name, per, raw){
+  addBox(S.pal, name, per); logFeed(S.pal, name, +1);
+  if(raw){ const t=normalize(raw); S.learned[t]=name; save(); }
+  toast('＋1박스 · '+name+'  ['+S.pal+'번]'); ding(); render();
+}
+
+// ---- dialogs ----
+const pick=$('#pick');
+function pickDialog(cands, raw){
+  $('#pickTitle').textContent='어느 품목? ('+raw+')';
+  const b=$('#pickBody'); b.innerHTML='';
+  cands.forEach(c=>{const btn=document.createElement('button');btn.className='opt';
+    btn.innerHTML=c.name+' <span class="muted small">· 박스당 '+fmt(c.per)+' · '+c.fac+'</span>';
+    btn.onclick=()=>{pick.close();commit(c.name,c.per,raw)};b.appendChild(btn);});
+  pick.showModal();
+}
+$('#pickCancel').onclick=()=>pick.close();
+
+const ni=$('#newItem'); let niRaw='';
+function newItemDialog(raw){ niRaw=raw; $('#niRaw').textContent='읽힌 값: '+raw; $('#niName').value=''; $('#niPer').value=''; ni.showModal(); setTimeout(()=>$('#niName').focus(),50); }
+$('#niName').addEventListener('change',()=>{ const v=$('#niName').value.trim(); if(M_PER[v]!=null)$('#niPer').value=M_PER[v]; });
+$('#niSave').onclick=()=>{ const n=$('#niName').value.trim(); const p=parseInt($('#niPer').value)||0;
+  if(!n){toast('품명을 입력해줘','warn');return;} S.learned[normalize(niRaw)]=n; if(p)M_PER[n]=p; save(); ni.close(); commit(n,p||M_PER[n]||0,niRaw); };
+$('#niCancel').onclick=()=>ni.close();
+
+const loose=$('#loose');
+$('#addLooseBtn').onclick=()=>{ $('#loPal').textContent=S.pal+'번'; $('#loName').value=''; $('#loQty').value=''; loose.showModal(); setTimeout(()=>$('#loName').focus(),50); };
+$('#loSave').onclick=()=>{ const n=$('#loName').value.trim(); const q=parseInt($('#loQty').value)||0;
+  if(!n||!q){toast('품명/수량 확인','warn');return;} addLoose(S.pal,n,q); logFeed(S.pal,n,'낱개+'+q); loose.close(); toast('낱개 +'+fmt(q)+' · '+n); render(); };
+$('#loCancel').onclick=()=>loose.close();
+
+// ---- pallet ----
+const QUICK=['1','2','3','4','5','6','7','9','10','15','16','18','19','20','21','22','23','24','26','27','70','대기'];
+function buildQuick(){ const q=$('#palQuick'); q.innerHTML='';
+  QUICK.forEach(v=>{const c=document.createElement('div');c.className='chip'+(v===S.pal?' on':'');c.textContent=v;c.onclick=()=>setPal(v);q.appendChild(c);}); }
+function setPal(v){ S.pal=String(v).trim()||S.pal; $('#palInput').value=S.pal; save(); buildQuick(); toast('파렛트 '+S.pal+'번'); $('#scan').focus(); }
+$('#palApply').onclick=()=>setPal($('#palInput').value);
+$('#palInput').addEventListener('keydown',e=>{if(e.key==='Enter')setPal($('#palInput').value)});
+
+// ---- scan input (HW scanner / keyboard) ----
+const scan=$('#scan');
+scan.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); const v=scan.value; scan.value=''; onScan(v);} });
+function keepFocus(){ if(document.activeElement!==scan && !document.querySelector('dialog[open]') && !camOn) scan.focus(); }
+document.body.addEventListener('click',()=>setTimeout(keepFocus,30));
+setInterval(keepFocus,1500);
+
+// ---- camera scan (BarcodeDetector) ----
+let camOn=false, camStream=null, detector=null, rafId=null;
+async function startCam(){
+  if(!('BarcodeDetector' in window)){toast('이 브라우저는 실시간 카메라 미지원 → 사진 촬영 인식 써줘','warn',2600);return;}
+  try{ detector=detector||new BarcodeDetector({formats:['code_128','code_39','codabar','ean_13','ean_8','itf','code_93','upc_a','upc_e']});
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=$('#cam'); v.srcObject=camStream; await v.play(); camOn=true; $('#camWrap').style.display='block'; $('#modeTag').textContent='카메라'; loopDetect();
+  }catch(e){ toast('카메라 못 열었어(파일로 열면 막힘) → 사진 촬영 인식 써줘','err',3000); }
+}
+let lastHit=0,lastTxt='';
+async function loopDetect(){
+  if(!camOn)return;
+  try{ const codes=await detector.detect($('#cam'));
+    if(codes&&codes.length){ const txt=codes[0].rawValue; const now=Date.now();
+      if(txt && (txt!==lastTxt || now-lastHit>1200)){ lastTxt=txt; lastHit=now; onScan(txt); } }
+  }catch(e){}
+  rafId=requestAnimationFrame(loopDetect);
+}
+function stopCam(){ camOn=false; if(rafId)cancelAnimationFrame(rafId); if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;} $('#camWrap').style.display='none'; $('#modeTag').textContent='텍스트'; keepFocus(); }
+$('#camBtn').onclick=()=>camOn?stopCam():startCam();
+$('#camStop').onclick=stopCam;
+
+// ---- photo capture decode (works offline from file://) ----
+$('#photoBtn').onclick=()=>$('#photoIn').click();
+$('#photoIn').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  if(!('BarcodeDetector' in window)){toast('이 브라우저는 바코드 인식 미지원','warn',2600);return;}
+  try{ const det=detector||new BarcodeDetector(); const bmp=await createImageBitmap(f); const codes=await det.detect(bmp);
+    if(codes&&codes.length){ onScan(codes[0].rawValue); } else { toast('바코드를 못 찾았어 — 더 가까이/수평으로','warn',2600); }
+  }catch(err){ toast('인식 실패: '+err.message,'err',2600); }
+});
+
+// ---- render ----
+function fmt(n){return (n||0).toLocaleString('ko-KR')}
+function palOrder(a,b){ const na=a==='대기'?1e9:parseInt(a)||1e8, nb=b==='대기'?1e9:parseInt(b)||1e8; return na-nb; }
+function groupByPart(){
+  const g={};
+  Object.values(S.items).forEach(it=>{ (g[it.name]=g[it.name]||{name:it.name,per:it.per,rows:[]}).rows.push(it); if(it.per)g[it.name].per=it.per; });
+  return Object.values(g).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function locText(rows){
+  return rows.slice().sort((a,b)=>palOrder(a.pal,b.pal)).map(r=>{
+    let s='['+r.pal+'번] ';
+    if(r.boxes>0) s+=r.boxes+'박스';
+    if(r.loose>0) s+=(r.boxes>0?' + ':'')+'낱개'+r.loose;
+    if(r.boxes===0&&r.loose===0) s+='0';
+    return s;
+  }).join('   ');
+}
+function partTotal(rows){ return rows.reduce((s,r)=>s+r.boxes*(r.per||0)+r.loose,0); }
+function render(){
+  const groups=groupByPart();
+  const tb=$('#partTbl tbody'); tb.innerHTML='';
+  groups.forEach(g=>{ const tot=partTotal(g.rows); const tr=document.createElement('tr');
+    tr.innerHTML='<td><b>'+g.name+'</b></td><td class="num">'+fmt(g.per)+'</td><td class="num">'+fmt(tot)+'</td><td class="loc">'+locText(g.rows)+'</td>'+
+      '<td><button class="del" title="이 품목 삭제">×</button></td>';
+    tr.querySelector('.del').onclick=()=>{ if(confirm(g.name+' 전체 삭제?')){ Object.keys(S.items).forEach(k=>{if(S.items[k].name===g.name)delete S.items[k]}); save(); render(); } };
+    tb.appendChild(tr); });
+  $('#partCount').textContent=groups.length+'품목 · 총 '+fmt(groups.reduce((s,g)=>s+partTotal(g.rows),0))+'개';
+  // pallet view
+  const pv=$('#palletView'); const byPal={};
+  Object.values(S.items).forEach(it=>{(byPal[it.pal]=byPal[it.pal]||[]).push(it)});
+  const pals=Object.keys(byPal).sort(palOrder);
+  pv.innerHTML = pals.length? pals.map(p=>{
+    const rows=byPal[p].slice().sort((a,b)=>a.name.localeCompare(b.name));
+    const sub=rows.reduce((s,r)=>s+r.boxes*(r.per||0)+r.loose,0);
+    return '<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>['+p+'번]</b><span class="muted small">'+rows.length+'품목 · '+fmt(sub)+'개</span></div>'+
+      '<table><thead><tr><th>품명</th><th>박스</th><th>낱개</th><th>수량</th></tr></thead><tbody>'+
+      rows.map(r=>'<td><b>'+r.name+'</b></td><td class="num">'+(r.boxes||0)+'</td><td class="num">'+(r.loose?fmt(r.loose):'')+'</td><td class="num">'+fmt(r.boxes*(r.per||0)+r.loose)+'</td>').map(x=>'<tr>'+x+'</tr>').join('')+
+      '</tbody></table></div>';
+  }).join('') : '<p class="muted">아직 없음</p>';
+  // feed
+  const ft=$('#feedTbl tbody'); ft.innerHTML=S.feed.slice(0,200).map((f,i)=>
+    '<tr><td>'+f.t+'</td><td>'+f.pal+'번</td><td>'+f.name+'</td><td>'+(typeof f.d==='number'?(f.d>0?'+'+f.d+'박스':f.d):f.d)+'</td>'+
+    '<td><button class="del" data-i="'+i+'">취소</button></td></tr>').join('');
+  $$('#feedTbl .del').forEach(b=>b.onclick=()=>undo(parseInt(b.dataset.i)));
+}
+function undo(i){ const f=S.feed[i]; if(!f)return;
+  const k=key(f.pal,f.name); const it=S.items[k]; if(it){ if(typeof f.d==='number')it.boxes=Math.max(0,it.boxes-f.d); else if(String(f.d).startsWith('낱개+'))it.loose=Math.max(0,it.loose-(parseInt(String(f.d).slice(3))||0)); if(it.boxes===0&&it.loose===0)delete S.items[k]; }
+  S.feed.splice(i,1); save(); toast('취소됨'); render();
+}
+
+// ---- tabs ----
+$$('.tabbar .chip').forEach(c=>c.onclick=()=>{ $$('.tabbar .chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+  ['part','pallet','feed'].forEach(t=>$('#tab-'+t).style.display=t===c.dataset.tab?'block':'none'); });
+
+// ---- export ----
+function tableRows(){ return groupByPart().map(g=>[g.name, g.per, partTotal(g.rows), locText(g.rows)]); }
+function toTSV(){ const h=['품명','박스당','총 수량','파렛트별 위치 / 수량']; return [h,...tableRows()].map(r=>r.join('\t')).join('\n'); }
+function toCSV(){ const esc=v=>{v=String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}; const h=['품명','박스당','총 수량','파렛트별 위치 / 수량']; return '\ufeff'+[h,...tableRows()].map(r=>r.map(esc).join(',')).join('\n'); }
+$('#copyBtn').onclick=async()=>{ try{await navigator.clipboard.writeText(toTSV()); toast('복사됨 — Excel에 붙여넣기'); }catch(e){ const ta=document.createElement('textarea');ta.value=toTSV();document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('복사됨 — Excel에 붙여넣기'); } };
+function dl(name,blob){ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500); }
+$('#csvBtn').onclick=()=>{ dl('파렛트누적_'+stamp()+'.csv', new Blob([toCSV()],{type:'text/csv'})); toast('CSV 저장'); };
+$('#xlsxBtn').onclick=()=>{ if(!window.XLSX){ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=makeXlsx; s.onerror=()=>toast('오프라인이라 .xlsx 불가 → CSV 써줘','warn',2600); document.head.appendChild(s);} else makeXlsx(); };
+function makeXlsx(){ const aoa=[['품명','박스당','총 수량','파렛트별 위치 / 수량'],...tableRows()]; const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[{wch:16},{wch:9},{wch:11},{wch:60}]; const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'파렛트 정리'); XLSX.writeFile(wb,'파렛트누적_'+stamp()+'.xlsx'); toast('엑셀 저장'); }
+function stamp(){const d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'_'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2);}
+
+$('#resetBtn').onclick=()=>{ if(confirm('스캔/누적 전부 초기화? (마스터·학습된 바코드도 함께)')){ S={pal:S.pal,items:{},learned:{},feed:[]}; save(); render(); toast('초기화'); } };
+$('#clearFeed').onclick=()=>{ S.feed=[]; save(); render(); };
+
+// ---- misc ----
+let toastT; function toast(msg,kind,ms){ const t=$('#toast'); t.textContent=msg; t.className='toast show'+(kind?' '+kind:''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='toast',ms||1400); }
+let audioCtx,soundOn=true;
+$('#dingBtn').onclick=()=>{soundOn=!soundOn;$('#dingBtn').style.opacity=soundOn?1:.4;toast(soundOn?'소리 켬':'소리 끔');};
+function ding(){ if(!soundOn)return; try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.25,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.12);o.start();o.stop(audioCtx.currentTime+.13);}catch(e){} }
+// datalist
+$('#masterList').innerHTML=MASTER.map(([n])=>'<option value="'+n+'">').join('');
+
+$('#palInput').value=S.pal; buildQuick(); render(); setTimeout(keepFocus,300);
+</script>
+</body>
+</html>
